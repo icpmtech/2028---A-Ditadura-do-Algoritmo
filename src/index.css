@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0f1117;
+    color: #e2e8f0;
+  }
+}
+
+.font-serif-book {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-mono-typewriter {
+  font-family: 'Special Elite', monospace;
+}
+
+/* Custom book page shadow & texture */
+.book-shadow {
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6), 0 10px 40px rgba(0,0,0,0.8), inset 15px 0 30px rgba(0, 0, 0, 0.15);
+}
+
+.paper-texture {
+  background-color: #fcfbf7;
+  color: #1a1917;
+  background-image: radial-gradient(#e5e2d6 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+}
+
+.paper-dark-texture {
+  background-color: #141721;
+  color: #e4e6eb;
+  background-image: radial-gradient(#1f2433 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+}
+
+.paper-sepia-texture {
+  background-color: #f4ecdf;
+  color: #3b2f2f;
+  background-image: radial-gradient(#e6dbcc 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.1);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.2);
+  border-radius: 4px;
+}

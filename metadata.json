@@ -1,0 +1,8 @@
+{
+  "name": "A Ditadura do Algoritmo",
+  "description": "Um livro interativo e investigativo sobre os perigos dos algoritmos, capitalismo de vigilância e câmaras de eco, com área de administração de capítulos e feed de notícias.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
