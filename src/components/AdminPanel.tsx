@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Chapter, NewsItem, Comment } from '../types';
+import { Chapter, NewsItem, RssSyncStatus } from '../types';
 import { 
   Sliders, PlusCircle, Trash2, Edit3, BookOpen, Newspaper, 
   ShieldAlert, CheckCircle2, BarChart3, Users, Lock, Unlock, 
-  Eye, Code, FileText, MessageSquare, Download, Upload, RefreshCw, ArrowUp, ArrowDown, Check, X, Settings
+  Eye, Code, FileText, MessageSquare, Download, Upload, RefreshCw, ArrowUp, ArrowDown, Check, X, Settings, Rss, Clock 
 } from 'lucide-react';
 
 interface AdminPanelProps {
@@ -21,6 +21,12 @@ interface AdminPanelProps {
   onExportData?: () => void;
   onImportData?: (jsonData: string) => void;
   onResetData?: () => void;
+  rssStatus?: RssSyncStatus | null;
+  onSyncRssNow?: () => Promise<void>;
+  onAddRssFeed?: (name: string, url: string) => Promise<void>;
+  onDeleteRssFeed?: (feedId: string) => Promise<void>;
+  onToggleRssFeed?: (feedId: string) => Promise<void>;
+  isSyncingRss?: boolean;
 }
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
@@ -38,6 +44,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   onExportData,
   onImportData,
   onResetData,
+  rssStatus,
+  onSyncRssNow,
+  onAddRssFeed,
+  onDeleteRssFeed,
+  onToggleRssFeed,
+  isSyncingRss = false,
 }) => {
   // Admin Authentication State
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
@@ -73,6 +85,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [newsAiAnalysis, setNewsAiAnalysis] = useState('');
   const [newsImageUrl, setNewsImageUrl] = useState('');
   const [newsVideoUrl, setNewsVideoUrl] = useState('');
+
+  // Real RSS Feed Sources State
+  const [feedNameInput, setFeedNameInput] = useState('');
+  const [feedUrlInput, setFeedUrlInput] = useState('');
+  const [feedError, setFeedError] = useState('');
+  const [isAddingFeed, setIsAddingFeed] = useState(false);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -547,15 +565,174 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
         {/* TAB 2: NEWS RSS CMS */}
         {activeTab === 'news' && (
-          <div className="space-y-6">
+          <div className="space-y-8">
+            
+            {/* Real RSS Sources & Daily 24h Scheduler Box */}
+            <div className="bg-slate-900/70 border border-sky-500/25 rounded-2xl p-6 space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                <div>
+                  <div className="flex items-center space-x-2 text-xs font-mono uppercase text-sky-400 font-bold mb-1">
+                    <Rss className="w-4 h-4" />
+                    <span>Feeds RSS Reais • Leitura Automática a Cada 24 Horas</span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    O servidor lê automaticamente os feeds RSS uma vez por dia e extrai textos, imagens e vídeos.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono text-slate-300">
+                    <span className="inline-flex items-center space-x-1 text-emerald-400">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        Última leitura:{' '}
+                        {rssStatus?.lastSyncAt
+                          ? new Date(rssStatus.lastSyncAt).toLocaleString('pt-PT')
+                          : 'A iniciar...'}
+                      </span>
+                    </span>
+                    {rssStatus?.nextSyncAt && (
+                      <>
+                        <span>•</span>
+                        <span className="text-slate-400">
+                          Próxima (24h): {new Date(rssStatus.nextSyncAt).toLocaleString('pt-PT')}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {onSyncRssNow && (
+                  <button
+                    onClick={onSyncRssNow}
+                    disabled={isSyncingRss}
+                    className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium flex items-center space-x-2 shadow disabled:opacity-50 shrink-0"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isSyncingRss ? 'animate-spin' : ''}`} />
+                    <span>{isSyncingRss ? 'A Ler Feeds...' : 'Sincronizar Feeds Agora'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Add new RSS feed form */}
+              {onAddRssFeed && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!feedUrlInput.trim()) return;
+                    setFeedError('');
+                    setIsAddingFeed(true);
+                    try {
+                      await onAddRssFeed(feedNameInput.trim(), feedUrlInput.trim());
+                      setFeedNameInput('');
+                      setFeedUrlInput('');
+                    } catch (err) {
+                      setFeedError(err instanceof Error ? err.message : 'Erro ao adicionar feed RSS.');
+                    } finally {
+                      setIsAddingFeed(false);
+                    }
+                  }}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-3"
+                >
+                  <input
+                    type="text"
+                    placeholder="Nome da Fonte (ex: Público Tecnologia)"
+                    value={feedNameInput}
+                    onChange={e => setFeedNameInput(e.target.value)}
+                    className="md:col-span-4 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
+                  />
+                  <input
+                    type="url"
+                    placeholder="https://exemplo.com/feed.xml"
+                    value={feedUrlInput}
+                    onChange={e => setFeedUrlInput(e.target.value)}
+                    required
+                    className="md:col-span-6 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isAddingFeed}
+                    className="md:col-span-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium disabled:opacity-50"
+                  >
+                    {isAddingFeed ? 'A Validar...' : '+ Adicionar Feed'}
+                  </button>
+                </form>
+              )}
+
+              {feedError && (
+                <p className="text-xs text-red-400">{feedError}</p>
+              )}
+
+              {/* Registered RSS Feeds list */}
+              {rssStatus?.feeds && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {rssStatus.feeds.map(feed => (
+                    <div
+                      key={feed.id}
+                      className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center space-x-2">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              !feed.enabled
+                                ? 'bg-slate-600'
+                                : feed.lastStatus === 'ok'
+                                ? 'bg-emerald-400'
+                                : feed.lastStatus === 'error'
+                                ? 'bg-red-400'
+                                : 'bg-amber-400'
+                            }`}
+                          />
+                          <p className="text-xs font-bold text-slate-200 truncate">{feed.name}</p>
+                          {typeof feed.itemsCount === 'number' && (
+                            <span className="text-[10px] font-mono text-sky-400">
+                              ({feed.itemsCount} itens)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] font-mono text-slate-500 truncate mt-0.5">{feed.url}</p>
+                        {feed.lastError && (
+                          <p className="text-[10px] text-amber-400/90 mt-0.5 truncate">
+                            Aviso: {feed.lastError}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center space-x-1.5 shrink-0">
+                        {onToggleRssFeed && (
+                          <button
+                            onClick={() => onToggleRssFeed(feed.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-medium ${
+                              feed.enabled
+                                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}
+                          >
+                            {feed.enabled ? 'Ativo' : 'Pausado'}
+                          </button>
+                        )}
+                        {onDeleteRssFeed && (
+                          <button
+                            onClick={() => onDeleteRssFeed(feed.id)}
+                            className="p-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/40 text-red-300"
+                            title="Remover feed RSS"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="flex justify-between items-center">
-              <h3 className="font-serif-book text-xl font-bold">Gestão de Notícias & RSS Feed</h3>
+              <h3 className="font-serif-book text-xl font-bold">Notícias Publicadas ({news.length})</h3>
               <button
                 onClick={() => setShowAddNewsModal(true)}
                 className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium flex items-center space-x-2 shadow-md transition-all"
               >
                 <PlusCircle className="w-4 h-4" />
-                <span>Adicionar Notícia ao Radar</span>
+                <span>Adicionar Notícia Manual</span>
               </button>
             </div>
 

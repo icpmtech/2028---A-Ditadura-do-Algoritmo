@@ -47,3 +47,24 @@ export interface ReaderSettings {
   fontStyle: FontStyle;
   soundEnabled: boolean;
 }
+
+export interface RssFeedSource {
+  id: string;
+  name: string;
+  url: string;
+  enabled: boolean;
+  lastFetchedAt?: string;
+  lastStatus?: 'ok' | 'error' | 'pending';
+  lastError?: string;
+  itemsCount?: number;
+}
+
+export interface RssSyncStatus {
+  feeds: RssFeedSource[];
+  items: NewsItem[];
+  lastSyncAt: string | null;
+  nextSyncAt: string | null;
+  syncIntervalHours: number;
+  lastSyncMode?: 'daily-auto' | 'manual' | 'startup';
+  isSyncing?: boolean;
+}

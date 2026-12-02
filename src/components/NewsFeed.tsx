@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
-import { NewsItem, ReaderSettings } from '../types';
+import { NewsItem, ReaderSettings, RssSyncStatus } from '../types';
 import { RssVideoPlayer } from './RssVideoPlayer';
 import { 
   Newspaper, Search, Sparkles, Flame, ShieldAlert, ExternalLink, 
   PlusCircle, RefreshCw, BookOpen, LayoutGrid, ChevronLeft, ChevronRight, 
-  Play, Film, Image as ImageIcon, Eye 
+  Play, Film, Image as ImageIcon, Clock 
 } from 'lucide-react';
 
 interface NewsFeedProps {
   news: NewsItem[];
   onAddNewsItem: (item: Omit<NewsItem, 'id'>) => void;
   settings?: ReaderSettings;
+  rssStatus?: RssSyncStatus | null;
+  onSyncRssNow?: () => Promise<void>;
+  isSyncingRss?: boolean;
 }
 
 const FallbackEditorialVisual: React.FC<{ category: NewsItem['category']; title: string }> = ({ category, title }) => {
@@ -39,12 +42,18 @@ const FallbackEditorialVisual: React.FC<{ category: NewsItem['category']; title:
   );
 };
 
-export const NewsFeed: React.FC<NewsFeedProps> = ({ news, onAddNewsItem, settings }) => {
+export const NewsFeed: React.FC<NewsFeedProps> = ({
+  news,
+  onAddNewsItem,
+  settings,
+  rssStatus,
+  onSyncRssNow,
+  isSyncingRss = false,
+}) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'book' | 'grid'>('book');
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
-  const [isSimulatingRss, setIsSimulatingRss] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeVideoItem, setActiveVideoItem] = useState<NewsItem | null>(null);
   const [inlineVideoPlayingId, setInlineVideoPlayingId] = useState<string | null>(null);
@@ -85,45 +94,25 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({ news, onAddNewsItem, setting
     }
   };
 
-  const handleSimulateRssFetch = () => {
-    setIsSimulatingRss(true);
-    setTimeout(() => {
-      const simulatedItems: Omit<NewsItem, 'id'>[] = [
-        {
-          title: 'Algoritmo de Recomendação de Vídeo Sob Investigação por Promover Automutilação',
-          summary: 'Parlamentares exigem auditoria aos códigos fonte de plataforma global após relatório demonstrar que conteúdos nocivos são impulsionados para reter utilizadores jovens rumo a 2028.',
-          source: 'CyberEthics Watch • RSS',
-          url: '#',
-          date: new Date().toISOString().split('T')[0],
-          category: 'Dopamina',
-          aiAnalysis: 'O foco obsessivo em métricas de retenção a qualquer custo continua a colocar em risco a saúde mental de menores.',
-          importanceScore: 5,
-          imageUrl: '/src/assets/images/rss_dopamine_detox_1796207619966.jpg',
-          imageCaption: 'Sincronização RSS: Impacto dos ciclos infinitos de vídeo na juventude.',
-          videoUrl: 'briefing://rss-sync-dopamine',
-          videoTitle: 'Vídeo Reportagem RSS: Investigação Parlamentar aos Feeds de Vídeo',
-          videoDuration: '03:12'
-        },
-        {
-          title: 'Governo Aprova Novo Quadro de Soberania de Dados e Bloqueia Recolha Biométrica',
-          summary: 'Legislação proíbe reconhecimento facial não consentido em espaços públicos e impõe coimas severas a empresas que armazenem metadados de geolocalização sem auditoria.',
-          source: 'Digital Rights Global • RSS',
-          url: '#',
-          date: new Date().toISOString().split('T')[0],
-          category: 'Regulação',
-          aiAnalysis: 'Uma vitória importante para a sociedade civil na defesa contra o capitalismo de vigilância invasivo.',
-          importanceScore: 4,
-          imageUrl: '/src/assets/images/rss_eu_regulation_1796207617934.jpg',
-          imageCaption: 'Sincronização RSS: Novo marco regulatório contra vigilância biométrica.',
-          videoUrl: 'briefing://rss-sync-regulation',
-          videoTitle: 'Boletim Vídeo RSS: Soberania de Dados e Limites ao Reconhecimento Facial',
-          videoDuration: '02:50'
-        }
-      ];
-      onAddNewsItem(simulatedItems[Math.floor(Math.random() * simulatedItems.length)]);
+  const handleRealRssSync = async () => {
+    if (onSyncRssNow) {
+      await onSyncRssNow();
       setCurrentPageIndex(0);
-      setIsSimulatingRss(false);
-    }, 1000);
+    }
+  };
+
+  const formatSyncTime = (iso?: string | null) => {
+    if (!iso) return 'A aguardar primeira leitura';
+    try {
+      return new Date(iso).toLocaleString('pt-PT', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return iso;
+    }
   };
 
   const handleCreateNewsSubmit = (e: React.FormEvent) => {
@@ -169,8 +158,22 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({ news, onAddNewsItem, setting
               Radar de Notícias — 2028 - A Ditadura do Algoritmo
             </h2>
             <p className="text-slate-400 text-sm mt-1">
-              Notícias RSS com fotografias e vídeo-reportagens apresentadas como páginas do livro.
+              Notícias RSS reais com fotografias e vídeo-reportagens apresentadas como páginas do livro.
             </p>
+            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono text-slate-400">
+              <span className="inline-flex items-center space-x-1.5 text-emerald-400">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Leitura Automática Diária (24h)</span>
+              </span>
+              <span>•</span>
+              <span>Última leitura: {formatSyncTime(rssStatus?.lastSyncAt)}</span>
+              {rssStatus?.feeds && (
+                <>
+                  <span>•</span>
+                  <span>{rssStatus.feeds.filter(f => f.enabled).length} fontes RSS ativas</span>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -197,12 +200,12 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({ news, onAddNewsItem, setting
             </div>
 
             <button
-              onClick={handleSimulateRssFetch}
-              disabled={isSimulatingRss}
+              onClick={handleRealRssSync}
+              disabled={isSyncingRss}
               className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium flex items-center space-x-2 transition-all disabled:opacity-50"
             >
-              <RefreshCw className={`w-4 h-4 text-sky-400 ${isSimulatingRss ? 'animate-spin' : ''}`} />
-              <span>{isSimulatingRss ? 'A Sincronizar...' : 'Sincronizar RSS'}</span>
+              <RefreshCw className={`w-4 h-4 text-sky-400 ${isSyncingRss ? 'animate-spin' : ''}`} />
+              <span>{isSyncingRss ? 'A Ler Feeds RSS...' : 'Sincronizar RSS Agora'}</span>
             </button>
 
             <button
