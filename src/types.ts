@@ -35,6 +35,7 @@ export interface NewsItem {
   videoUrl?: string;
   videoTitle?: string;
   videoDuration?: string;
+  translatedWithAi?: boolean;
 }
 
 export type ReaderTheme = 'paper' | 'dark' | 'sepia';
@@ -67,4 +68,6 @@ export interface RssSyncStatus {
   syncIntervalHours: number;
   lastSyncMode?: 'daily-auto' | 'manual' | 'startup';
   isSyncing?: boolean;
+  translationModel?: string;
+  translationWarning?: string;
 }

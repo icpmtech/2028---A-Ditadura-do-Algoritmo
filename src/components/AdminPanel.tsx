@@ -576,7 +576,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <span>Feeds RSS Reais • Leitura Automática a Cada 24 Horas</span>
                   </div>
                   <p className="text-xs text-slate-400">
-                    O servidor lê automaticamente os feeds RSS uma vez por dia e extrai textos, imagens e vídeos.
+                    O servidor lê automaticamente os feeds RSS uma vez por dia, traduz tudo para Português com <code className="text-amber-300 font-mono">gemini-3.1-flash-lite</code> e extrai imagens e vídeos.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono text-slate-300">
                     <span className="inline-flex items-center space-x-1 text-emerald-400">
@@ -596,7 +596,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         </span>
                       </>
                     )}
+                    {rssStatus?.translationModel && (
+                      <>
+                        <span>•</span>
+                        <span className="text-amber-300">
+                          Modelo AI: {rssStatus.translationModel}
+                        </span>
+                      </>
+                    )}
                   </div>
+                  {rssStatus?.translationWarning && (
+                    <p className="text-xs text-amber-300 mt-2">
+                      Aviso Tradução AI: {rssStatus.translationWarning}
+                    </p>
+                  )}
                 </div>
 
                 {onSyncRssNow && (
@@ -606,7 +619,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium flex items-center space-x-2 shadow disabled:opacity-50 shrink-0"
                   >
                     <RefreshCw className={`w-4 h-4 ${isSyncingRss ? 'animate-spin' : ''}`} />
-                    <span>{isSyncingRss ? 'A Ler Feeds...' : 'Sincronizar Feeds Agora'}</span>
+                    <span>{isSyncingRss ? 'A Ler & Traduzir Feeds...' : 'Sincronizar & Traduzir Agora'}</span>
                   </button>
                 )}
               </div>

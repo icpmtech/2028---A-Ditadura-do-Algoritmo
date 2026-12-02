@@ -3,6 +3,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { rssManager } from './server/rssManager.ts';
+import {
+  translateTextsBatch,
+  translateChapterWithAi,
+  translateNewsListWithAi,
+  LITE_MODEL,
+} from './server/geminiTranslator.ts';
+import type { Chapter, NewsItem } from './src/types.ts';
 
 dotenv.config();
 
@@ -13,7 +20,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function createApp() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '4mb' }));
 
   // Start the once-a-day RSS scheduler
   rssManager.startDailyScheduler();
@@ -78,6 +85,69 @@ async function createApp() {
   app.delete('/api/rss/feeds/:id', (req, res) => {
     rssManager.removeFeed(req.params.id);
     res.json({ ok: true, ...rssManager.getStatus() });
+  });
+
+  // API: Translate UI texts batch with Gemini Flash-Lite
+  app.post('/api/translate/texts', async (req, res) => {
+    try {
+      const { texts, targetLanguage } = req.body as {
+        texts?: Record<string, string>;
+        targetLanguage?: string;
+      };
+      if (!texts || !targetLanguage) {
+        res.status(400).json({ ok: false, error: 'Parâmetros texts e targetLanguage são obrigatórios.' });
+        return;
+      }
+      const translated = await translateTextsBatch(texts, targetLanguage);
+      res.json({ ok: true, model: LITE_MODEL, translated });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Erro ao traduzir textos com Gemini Flash-Lite.',
+      });
+    }
+  });
+
+  // API: Translate a full book chapter with Gemini Flash-Lite
+  app.post('/api/translate/chapter', async (req, res) => {
+    try {
+      const { chapter, targetLanguage } = req.body as {
+        chapter?: Chapter;
+        targetLanguage?: string;
+      };
+      if (!chapter || !targetLanguage) {
+        res.status(400).json({ ok: false, error: 'Parâmetros chapter e targetLanguage são obrigatórios.' });
+        return;
+      }
+      const translatedChapter = await translateChapterWithAi(chapter, targetLanguage);
+      res.json({ ok: true, model: LITE_MODEL, chapter: translatedChapter });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Erro ao traduzir capítulo com Gemini Flash-Lite.',
+      });
+    }
+  });
+
+  // API: Translate news items batch with Gemini Flash-Lite
+  app.post('/api/translate/news', async (req, res) => {
+    try {
+      const { news, targetLanguage } = req.body as {
+        news?: NewsItem[];
+        targetLanguage?: string;
+      };
+      if (!Array.isArray(news) || !targetLanguage) {
+        res.status(400).json({ ok: false, error: 'Parâmetros news e targetLanguage são obrigatórios.' });
+        return;
+      }
+      const translatedNews = await translateNewsListWithAi(news, targetLanguage);
+      res.json({ ok: true, model: LITE_MODEL, news: translatedNews });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Erro ao traduzir notícias com Gemini Flash-Lite.',
+      });
+    }
   });
 
   if (!isProduction) {

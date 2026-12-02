@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Chapter, ReaderSettings, Comment } from '../types';
+import { Chapter, ReaderSettings } from '../types';
 import { 
-  BookOpen, ChevronLeft, ChevronRight, Bookmark, MessageSquare, 
-  Share2, CheckCircle2, AlertTriangle, Quote, Send, Sparkles, Sliders, Menu, X 
+  ChevronLeft, ChevronRight, MessageSquare, 
+  Share2, CheckCircle2, Quote, Send, Sparkles, Menu, X 
 } from 'lucide-react';
+import { useTranslation } from '../i18n/TranslationContext';
 
 interface ChapterReaderProps {
   chapters: Chapter[];
@@ -29,16 +30,21 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
   const [newCommentText, setNewCommentText] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const currentChapterIndex = chapters.findIndex(c => c.id === currentChapterId);
-  const chapter = chapters[currentChapterIndex] || chapters[0];
+  const { t, getTranslatedChapter } = useTranslation();
 
-  const prevChapter = currentChapterIndex > 0 ? chapters[currentChapterIndex - 1] : null;
-  const nextChapter = currentChapterIndex < chapters.length - 1 ? chapters[currentChapterIndex + 1] : null;
+  const currentChapterIndex = chapters.findIndex(c => c.id === currentChapterId);
+  const rawChapter = chapters[currentChapterIndex] || chapters[0];
+  const chapter = getTranslatedChapter(rawChapter);
+
+  const rawPrev = currentChapterIndex > 0 ? chapters[currentChapterIndex - 1] : null;
+  const rawNext = currentChapterIndex < chapters.length - 1 ? chapters[currentChapterIndex + 1] : null;
+  const prevChapter = rawPrev ? getTranslatedChapter(rawPrev) : null;
+  const nextChapter = rawNext ? getTranslatedChapter(rawNext) : null;
 
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCommentAuthor.trim() || !newCommentText.trim()) return;
-    onAddComment(chapter.id, {
+    onAddComment(rawChapter.id, {
       author: newCommentAuthor.trim(),
       text: newCommentText.trim(),
     });
@@ -52,7 +58,6 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Theme background & text classes
   const getThemeClass = () => {
     switch (settings.theme) {
       case 'paper':
@@ -65,7 +70,6 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
     }
   };
 
-  // Font size classes
   const getFontSizeClass = () => {
     switch (settings.fontSize) {
       case 'sm': return 'text-sm leading-relaxed';
@@ -77,7 +81,6 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
     }
   };
 
-  // Font style classes
   const getFontStyleClass = () => {
     switch (settings.fontStyle) {
       case 'sans': return 'font-sans';
@@ -99,7 +102,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
             className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-current/5 hover:bg-current/10 font-medium text-sm transition-colors"
           >
             <Menu className="w-4 h-4" />
-            <span>Índice ({chapter.number}/{chapters.length})</span>
+            <span>{t('reader_toc', 'Índice')} ({chapter.number}/{chapters.length})</span>
           </button>
 
           {/* Reader customizers */}
@@ -110,19 +113,19 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
                 onClick={() => setSettings(s => ({ ...s, theme: 'paper' }))}
                 className={`px-2 py-0.5 rounded ${settings.theme === 'paper' ? 'bg-amber-600 text-white font-bold' : 'opacity-70 hover:opacity-100'}`}
               >
-                Papel
+                {t('theme_paper', 'Papel')}
               </button>
               <button
                 onClick={() => setSettings(s => ({ ...s, theme: 'sepia' }))}
                 className={`px-2 py-0.5 rounded ${settings.theme === 'sepia' ? 'bg-[#5c4a38] text-white font-bold' : 'opacity-70 hover:opacity-100'}`}
               >
-                Sépia
+                {t('theme_sepia', 'Sépia')}
               </button>
               <button
                 onClick={() => setSettings(s => ({ ...s, theme: 'dark' }))}
                 className={`px-2 py-0.5 rounded ${settings.theme === 'dark' ? 'bg-slate-700 text-white font-bold' : 'opacity-70 hover:opacity-100'}`}
               >
-                Noite
+                {t('theme_dark', 'Noite')}
               </button>
             </div>
 
@@ -152,10 +155,10 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
             <button
               onClick={handleShare}
               className="flex items-center space-x-1 px-3 py-1 rounded-lg bg-current/5 hover:bg-current/10 transition-colors"
-              title="Partilhar capítulo"
+              title={t('reader_share', 'Partilhar')}
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>{copied ? 'Copiado!' : 'Partilhar'}</span>
+              <span>{copied ? t('reader_copied', 'Copiado!') : t('reader_share', 'Partilhar')}</span>
             </button>
           </div>
         </div>
@@ -163,7 +166,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
         {/* Chapter Header */}
         <div className="text-center my-12 space-y-4">
           <span className="text-xs uppercase tracking-[0.3em] font-mono opacity-70">
-            Capítulo {chapter.number} de {chapters.length} • {chapter.readTime}
+            {t('cover_chapter_label', 'Capítulo')} {chapter.number} {t('reader_of', 'de')} {chapters.length} • {chapter.readTime}
           </span>
           <h1 className="font-serif-book text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
             {chapter.title}
@@ -172,7 +175,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
             {chapter.subtitle}
           </p>
           <div className="flex items-center justify-center space-x-4 text-xs opacity-75 pt-2">
-            <span>Por {chapter.author}</span>
+            <span>{t('reader_by', 'Por')} {chapter.author}</span>
           </div>
           <div className="w-24 h-[1px] bg-current/25 mx-auto my-6"></div>
         </div>
@@ -192,7 +195,6 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
         {/* Main Content Body */}
         <article className={`space-y-6 ${getFontSizeClass()} ${getFontStyleClass()}`}>
           {chapter.content.split('\n\n').map((paragraph, idx) => {
-            // First paragraph drop cap effect
             if (idx === 0) {
               const firstLetter = paragraph.charAt(0);
               const restOfParagraph = paragraph.slice(1);
@@ -218,7 +220,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
           <div className="my-12 p-6 sm:p-8 rounded-2xl bg-amber-500/15 border border-amber-500/30">
             <div className="flex items-center space-x-2 text-amber-500 font-bold mb-4 uppercase tracking-wider text-xs font-mono">
               <Sparkles className="w-4 h-4" />
-              <span>Factos Investigativos Relevantes</span>
+              <span>{t('reader_facts', 'Factos Investigativos Relevantes')}</span>
             </div>
             <ul className="space-y-3">
               {chapter.facts.map((fact, idx) => (
@@ -238,7 +240,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
           <div className="my-8 p-6 sm:p-8 rounded-2xl bg-current/5 border border-current/15">
             <h3 className="font-serif-book text-xl font-bold mb-4 flex items-center space-x-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-              <span>Conclusões Principais</span>
+              <span>{t('reader_takeaways', 'Conclusões Principais')}</span>
             </h3>
             <ul className="space-y-2.5">
               {chapter.keyTakeaways.map((takeaway, idx) => (
@@ -260,7 +262,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
             >
               <ChevronLeft className="w-4 h-4" />
               <div className="text-left hidden sm:block">
-                <p className="text-[10px] uppercase opacity-60">Anterior</p>
+                <p className="text-[10px] uppercase opacity-60">{t('reader_prev', 'Anterior')}</p>
                 <p className="font-serif-book font-bold">{prevChapter.title}</p>
               </div>
             </button>
@@ -272,7 +274,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
               className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-medium text-sm transition-colors shadow-md"
             >
               <div className="text-right hidden sm:block">
-                <p className="text-[10px] uppercase opacity-80">Seguinte</p>
+                <p className="text-[10px] uppercase opacity-80">{t('reader_next', 'Seguinte')}</p>
                 <p className="font-serif-book font-bold">{nextChapter.title}</p>
               </div>
               <ChevronRight className="w-4 h-4" />
@@ -282,7 +284,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
               onClick={onOpenQuiz}
               className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-medium text-sm transition-colors shadow-md"
             >
-              <span>Fazer Teste de Dependência</span>
+              <span>{t('reader_quiz_btn', 'Fazer Teste de Dependência')}</span>
               <Sparkles className="w-4 h-4" />
             </button>
           )}
@@ -293,17 +295,17 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
           <div className="flex items-center justify-between mb-8">
             <h3 className="font-serif-book text-2xl font-bold flex items-center space-x-2">
               <MessageSquare className="w-6 h-6 text-amber-600" />
-              <span>Debate & Reflexões dos Leitores ({chapter.comments?.length || 0})</span>
+              <span>{t('reader_comments_title', 'Debate & Reflexões dos Leitores')} ({rawChapter.comments?.length || 0})</span>
             </h3>
           </div>
 
           {/* Comment form */}
           <form onSubmit={handleCommentSubmit} className="mb-8 p-6 rounded-2xl bg-current/5 border border-current/10 space-y-4">
-            <h4 className="text-sm font-semibold">Partilhe a sua reflexão sobre este capítulo</h4>
+            <h4 className="text-sm font-semibold">{t('reader_comments_prompt', 'Partilhe a sua reflexão sobre este capítulo')}</h4>
             <div>
               <input
                 type="text"
-                placeholder="O seu nome ou pseudónimo"
+                placeholder={t('reader_comments_name_ph', 'O seu nome ou pseudónimo')}
                 value={newCommentAuthor}
                 onChange={e => setNewCommentAuthor(e.target.value)}
                 className="w-full px-4 py-2 rounded-lg bg-current/5 border border-current/25 focus:outline-none focus:border-amber-600 text-sm"
@@ -313,7 +315,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
             <div>
               <textarea
                 rows={3}
-                placeholder="Escreva o seu comentário ou perspetiva crítica..."
+                placeholder={t('reader_comments_text_ph', 'Escreva o seu comentário ou perspetiva crítica...')}
                 value={newCommentText}
                 onChange={e => setNewCommentText(e.target.value)}
                 className="w-full px-4 py-2 rounded-lg bg-current/5 border border-current/25 focus:outline-none focus:border-amber-600 text-sm resize-none"
@@ -326,15 +328,15 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
                 className="px-5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-sm flex items-center space-x-2 shadow"
               >
                 <Send className="w-4 h-4" />
-                <span>Publicar Reflexão</span>
+                <span>{t('reader_comments_submit', 'Publicar Reflexão')}</span>
               </button>
             </div>
           </form>
 
           {/* Comments list */}
           <div className="space-y-4">
-            {chapter.comments && chapter.comments.length > 0 ? (
-              chapter.comments.map(c => (
+            {rawChapter.comments && rawChapter.comments.length > 0 ? (
+              rawChapter.comments.map(c => (
                 <div key={c.id} className="p-4 rounded-xl bg-current/5 border border-current/10 space-y-2">
                   <div className="flex items-center justify-between text-xs opacity-70">
                     <span className="font-bold">{c.author}</span>
@@ -345,7 +347,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
               ))
             ) : (
               <p className="text-sm opacity-60 italic text-center py-6">
-                Ainda não existem comentários neste capítulo. Seja o primeiro a refletir!
+                {t('reader_comments_empty', 'Ainda não existem comentários neste capítulo. Seja o primeiro a refletir!')}
               </p>
             )}
           </div>
@@ -363,7 +365,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
           <div className="relative w-80 sm:w-96 bg-[#121622] text-slate-100 h-full shadow-2xl flex flex-col justify-between border-r border-slate-800 p-6 z-10">
             <div>
               <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-800">
-                <h3 className="font-serif-book text-xl font-bold text-amber-300">Índice da Obra</h3>
+                <h3 className="font-serif-book text-xl font-bold text-amber-300">{t('cover_toc_title', 'Índice da Obra')}</h3>
                 <button 
                   onClick={() => setShowTocDrawer(false)}
                   className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
@@ -373,27 +375,32 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
               </div>
 
               <div className="space-y-3 overflow-y-auto max-h-[calc(100vh-200px)] pr-2">
-                {chapters.map(ch => (
-                  <div
-                    key={ch.id}
-                    onClick={() => {
-                      onSelectChapter(ch.id);
-                      setShowTocDrawer(false);
-                    }}
-                    className={`p-3.5 rounded-xl transition-all cursor-pointer border ${
-                      ch.id === chapter.id
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-200 font-medium'
-                        : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="text-[10px] uppercase font-mono text-amber-400">Capítulo {ch.number}</div>
-                    <div className="font-serif-book font-bold text-base mt-0.5">{ch.title}</div>
-                    <div className="text-xs text-slate-400 mt-1 flex items-center justify-between">
-                      <span>{ch.readTime}</span>
-                      <span>{ch.facts.length} factos</span>
+                {chapters.map(rawCh => {
+                  const ch = getTranslatedChapter(rawCh);
+                  return (
+                    <div
+                      key={ch.id}
+                      onClick={() => {
+                        onSelectChapter(ch.id);
+                        setShowTocDrawer(false);
+                      }}
+                      className={`p-3.5 rounded-xl transition-all cursor-pointer border ${
+                        ch.id === rawChapter.id
+                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-200 font-medium'
+                          : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="text-[10px] uppercase font-mono text-amber-400">
+                        {t('cover_chapter_label', 'Capítulo')} {ch.number}
+                      </div>
+                      <div className="font-serif-book font-bold text-base mt-0.5">{ch.title}</div>
+                      <div className="text-xs text-slate-400 mt-1 flex items-center justify-between">
+                        <span>{ch.readTime}</span>
+                        <span>{ch.facts.length} {t('cover_facts_count', 'Factos chave')}</span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -406,7 +413,7 @@ export const ChapterReader: React.FC<ChapterReaderProps> = ({
                 className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-medium text-sm flex items-center justify-center space-x-2"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Simulador de Dependência</span>
+                <span>{t('nav_quiz', 'Simulador de Dependência')}</span>
               </button>
             </div>
           </div>

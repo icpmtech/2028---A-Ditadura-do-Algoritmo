@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { NewsItem, ReaderSettings, RssSyncStatus } from '../types';
 import { RssVideoPlayer } from './RssVideoPlayer';
+import { useTranslation } from '../i18n/TranslationContext';
 import { 
   Newspaper, Search, Sparkles, Flame, ShieldAlert, ExternalLink, 
   PlusCircle, RefreshCw, BookOpen, LayoutGrid, ChevronLeft, ChevronRight, 
-  Play, Film, Image as ImageIcon, Clock 
+  Play, Film, Image as ImageIcon, Clock, AlertTriangle 
 } from 'lucide-react';
 
 interface NewsFeedProps {
@@ -16,10 +17,9 @@ interface NewsFeedProps {
   isSyncingRss?: boolean;
 }
 
-const FallbackEditorialVisual: React.FC<{ category: NewsItem['category']; title: string }> = ({ category, title }) => {
+const FallbackEditorialVisual: React.FC<{ category: string; title: string }> = ({ category, title }) => {
   return (
     <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-gradient-to-br from-[#12151f] via-[#1f1621] to-[#0a0c12] border border-amber-500/30 flex flex-col items-center justify-center p-6 text-center select-none">
-      {/* Subtle grid & glitch lines */}
       <svg className="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern id="editorial-grid" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -32,7 +32,7 @@ const FallbackEditorialVisual: React.FC<{ category: NewsItem['category']; title:
       </svg>
       <div className="relative z-10 space-y-2 max-w-md">
         <span className="inline-block px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 font-mono text-[10px] uppercase tracking-widest">
-          Arquivo Visual RSS • {category}
+          RSS • {category}
         </span>
         <p className="font-serif-book text-lg sm:text-xl font-bold text-amber-100 leading-snug">
           {title}
@@ -58,7 +58,6 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
   const [activeVideoItem, setActiveVideoItem] = useState<NewsItem | null>(null);
   const [inlineVideoPlayingId, setInlineVideoPlayingId] = useState<string | null>(null);
 
-  // New item form state
   const [newTitle, setNewTitle] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newSource, setNewSource] = useState('');
@@ -67,9 +66,12 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newVideoUrl, setNewVideoUrl] = useState('');
 
+  const { t, getTranslatedNews } = useTranslation();
+  const translatedNews = getTranslatedNews(news);
+
   const categories = ['Todos', 'Vigilância', 'Câmaras de Eco', 'Dopamina', 'Regulação', 'Deepfakes'];
 
-  const filteredNews = news.filter(item => {
+  const filteredNews = translatedNews.filter(item => {
     const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
     const matchesSearch =
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -102,9 +104,9 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
   };
 
   const formatSyncTime = (iso?: string | null) => {
-    if (!iso) return 'A aguardar primeira leitura';
+    if (!iso) return t('news_awaiting_sync', 'A aguardar primeira leitura');
     try {
-      return new Date(iso).toLocaleString('pt-PT', {
+      return new Date(iso).toLocaleString(undefined, {
         day: '2-digit',
         month: '2-digit',
         hour: '2-digit',
@@ -152,28 +154,39 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
           <div>
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-medium mb-3">
               <Newspaper className="w-3.5 h-3.5" />
-              <span>Caderno de Atualidades RSS • Imagens & Vídeos</span>
+              <span>{t('news_badge', 'Caderno de Atualidades RSS • Imagens & Vídeos')}</span>
             </div>
             <h2 className="font-serif-book text-3xl sm:text-4xl font-bold text-slate-100">
-              Radar de Notícias — 2028 - A Ditadura do Algoritmo
+              {t('news_title', 'Radar de Notícias — 2028 - A Ditadura do Algoritmo')}
             </h2>
             <p className="text-slate-400 text-sm mt-1">
-              Notícias RSS reais com fotografias e vídeo-reportagens apresentadas como páginas do livro.
+              {t('news_sub', 'Notícias RSS reais com fotografias e vídeo-reportagens apresentadas como páginas do livro.')}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono text-slate-400">
               <span className="inline-flex items-center space-x-1.5 text-emerald-400">
                 <Clock className="w-3.5 h-3.5" />
-                <span>Leitura Automática Diária (24h)</span>
+                <span>{t('news_daily_badge', 'Leitura Automática Diária (24h)')}</span>
               </span>
               <span>•</span>
-              <span>Última leitura: {formatSyncTime(rssStatus?.lastSyncAt)}</span>
+              <span>{t('news_last_sync', 'Última leitura:')} {formatSyncTime(rssStatus?.lastSyncAt)}</span>
               {rssStatus?.feeds && (
                 <>
                   <span>•</span>
-                  <span>{rssStatus.feeds.filter(f => f.enabled).length} fontes RSS ativas</span>
+                  <span>{rssStatus.feeds.filter(f => f.enabled).length} {t('news_active_feeds', 'fontes RSS ativas')}</span>
                 </>
               )}
+              <span>•</span>
+              <span className="inline-flex items-center space-x-1 text-amber-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t('news_ai_badge', 'Traduzido com Gemini Lite')} ({rssStatus?.translationModel || 'gemini-3.1-flash-lite'})</span>
+              </span>
             </div>
+            {rssStatus?.translationWarning && (
+              <div className="mt-2 inline-flex items-center space-x-2 px-3 py-1 rounded-lg bg-amber-950/60 border border-amber-500/30 text-amber-200 text-xs">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>{rssStatus.translationWarning}</span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -186,7 +199,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Página do Livro</span>
+                <span>{t('news_view_book', 'Página do Livro')}</span>
               </button>
               <button
                 onClick={() => setViewMode('grid')}
@@ -195,7 +208,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Grelha RSS</span>
+                <span>{t('news_view_grid', 'Grelha RSS')}</span>
               </button>
             </div>
 
@@ -205,7 +218,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
               className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium flex items-center space-x-2 transition-all disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 text-sky-400 ${isSyncingRss ? 'animate-spin' : ''}`} />
-              <span>{isSyncingRss ? 'A Ler Feeds RSS...' : 'Sincronizar RSS Agora'}</span>
+              <span>{isSyncingRss ? t('news_syncing', 'A Ler Feeds RSS...') : t('news_sync_now', 'Sincronizar RSS Agora')}</span>
             </button>
 
             <button
@@ -213,7 +226,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
               className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium flex items-center space-x-2 transition-all shadow-lg shadow-amber-950/40"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Adicionar Notícia RSS</span>
+              <span>{t('news_add_btn', 'Adicionar Notícia RSS')}</span>
             </button>
           </div>
         </div>
@@ -234,7 +247,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                     : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                {cat}
+                {t(`cat_${cat}`, cat)}
               </button>
             ))}
           </div>
@@ -243,7 +256,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Pesquisar notícias e vídeos..."
+              placeholder={t('news_search_ph', 'Pesquisar notícias e vídeos...')}
               value={searchQuery}
               onChange={e => {
                 setSearchQuery(e.target.value);
@@ -258,8 +271,8 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
         {filteredNews.length === 0 && (
           <div className="text-center py-20 bg-slate-900/40 rounded-2xl border border-slate-800">
             <ShieldAlert className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-            <p className="text-slate-300 font-medium">Nenhuma notícia encontrada com os filtros selecionados.</p>
-            <p className="text-sm text-slate-500 mt-1">Tente pesquisar por outro termo ou categoria.</p>
+            <p className="text-slate-300 font-medium">{t('news_empty_title', 'Nenhuma notícia encontrada com os filtros selecionados.')}</p>
+            <p className="text-sm text-slate-500 mt-1">{t('news_empty_sub', 'Tente pesquisar por outro termo ou categoria.')}</p>
           </div>
         )}
 
@@ -270,8 +283,8 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
               
               {/* Book Page Running Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-8 border-b border-current/15 text-[11px] font-mono uppercase tracking-[0.2em] opacity-70">
-                <span>2028 - A Ditadura do Algoritmo • Caderno RSS</span>
-                <span>Página {safePageIndex + 1} de {filteredNews.length}</span>
+                <span>{t('news_running_header', '2028 - A Ditadura do Algoritmo • Caderno RSS')}</span>
+                <span>{t('news_page_label', 'Página')} {safePageIndex + 1} {t('reader_of', 'de')} {filteredNews.length}</span>
               </div>
 
               {/* Book Spread Layout: Left/Top Editorial & Right/Bottom Media Plate */}
@@ -281,7 +294,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                 <div className="lg:col-span-7 space-y-6">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="px-3 py-1 rounded-md bg-amber-600/15 border border-amber-600/30 text-amber-600 font-mono text-xs font-bold uppercase tracking-widest">
-                      {currentBookNews.category}
+                      {t(`cat_${currentBookNews.category}`, currentBookNews.category)}
                     </span>
                     <span className="text-xs font-mono opacity-70">
                       {currentBookNews.source} • {currentBookNews.date}
@@ -305,7 +318,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                     <div className="p-5 rounded-xl bg-current/5 border-l-4 border-amber-600 space-y-1.5">
                       <div className="flex items-center space-x-2 text-xs font-mono uppercase tracking-wider text-amber-600 font-bold">
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Nota Editorial do Autor — Dr. Pedro Martins</span>
+                        <span>{t('news_note_author', 'Nota Editorial do Autor — Dr. Pedro Martins')}</span>
                       </div>
                       <p className="font-serif-book italic text-base sm:text-lg opacity-90">
                         "{currentBookNews.aiAnalysis}"
@@ -316,7 +329,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                   {/* Importance & External Link */}
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-current/10 text-xs">
                     <div className="flex items-center space-x-2">
-                      <span className="font-mono uppercase opacity-70">Índice de Alerta:</span>
+                      <span className="font-mono uppercase opacity-70">{t('news_alert_index', 'Índice de Alerta:')}</span>
                       <div className="flex items-center space-x-1">
                         {Array.from({ length: currentBookNews.importanceScore }).map((_, i) => (
                           <Flame key={i} className="w-4 h-4 text-orange-500 fill-orange-500/30" />
@@ -330,7 +343,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                       rel="noreferrer"
                       className="inline-flex items-center space-x-1.5 font-medium text-amber-600 hover:underline"
                     >
-                      <span>Consultar Despacho Original</span>
+                      <span>{t('news_open_source', 'Consultar Despacho Original')}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
@@ -344,7 +357,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                     <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest opacity-75">
                       <span className="flex items-center space-x-1">
                         <ImageIcon className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Prancha Ilustrativa RSS</span>
+                        <span>{t('news_plate', 'Prancha Ilustrativa RSS')}</span>
                       </span>
                       <span>Fig. {safePageIndex + 1}</span>
                     </div>
@@ -356,7 +369,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                           onClick={() => setInlineVideoPlayingId(null)}
                           className="w-full py-1.5 rounded-lg bg-current/10 hover:bg-current/15 text-xs font-medium transition-colors"
                         >
-                          Voltar à Fotografia RSS
+                          {t('news_back_photo', 'Voltar à Fotografia RSS')}
                         </button>
                       </div>
                     ) : (
@@ -370,7 +383,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                           />
                         ) : (
                           <FallbackEditorialVisual
-                            category={currentBookNews.category}
+                            category={t(`cat_${currentBookNews.category}`, currentBookNews.category)}
                             title={currentBookNews.title}
                           />
                         )}
@@ -379,11 +392,11 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                           <button
                             onClick={() => setInlineVideoPlayingId(currentBookNews.id)}
                             className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-90 group-hover:opacity-100 transition-opacity rounded-xl"
-                            title="Reproduzir Vídeo Reportagem RSS"
+                            title={t('news_watch_video', 'Ver Vídeo')}
                           >
                             <div className="flex items-center space-x-2 px-4 py-2.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs shadow-xl transform group-hover:scale-105 transition-transform">
                               <Play className="w-4 h-4 fill-white" />
-                              <span>Ver Vídeo ({currentBookNews.videoDuration || '02:30'})</span>
+                              <span>{t('news_watch_video', 'Ver Vídeo')} ({currentBookNews.videoDuration || '02:30'})</span>
                             </div>
                           </button>
                         )}
@@ -391,7 +404,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                     )}
 
                     <p className="font-serif-book italic text-xs opacity-75 text-center">
-                      {currentBookNews.imageCaption || `Registo visual RSS — ${currentBookNews.source}`}
+                      {currentBookNews.imageCaption || `RSS — ${currentBookNews.source}`}
                     </p>
                   </div>
 
@@ -401,7 +414,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center space-x-1.5 text-[10px] font-mono font-bold uppercase text-amber-600">
                           <Film className="w-3.5 h-3.5" />
-                          <span>Vídeo RSS Disponível • {currentBookNews.videoDuration || '02:30'}</span>
+                          <span>{t('news_video_available', 'Vídeo RSS Disponível')} • {currentBookNews.videoDuration || '02:30'}</span>
                         </div>
                         <p className="font-serif-book font-bold text-sm truncate mt-0.5">
                           {currentBookNews.videoTitle || currentBookNews.title}
@@ -413,7 +426,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                         className="shrink-0 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium flex items-center space-x-1.5 shadow"
                       >
                         <Play className="w-3.5 h-3.5 fill-white" />
-                        <span>Abrir Vídeo</span>
+                        <span>{t('news_open_video', 'Abrir Vídeo')}</span>
                       </button>
                     </div>
                   )}
@@ -433,7 +446,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                   className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-current/5 hover:bg-current/10 disabled:opacity-30 font-medium text-sm transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Página Anterior</span>
+                  <span>{t('news_prev_page', 'Página Anterior')}</span>
                 </button>
 
                 {/* Page dots */}
@@ -448,7 +461,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                       className={`h-2 rounded-full transition-all ${
                         idx === safePageIndex ? 'w-6 bg-amber-600' : 'w-2 bg-current/25 hover:bg-current/40'
                       }`}
-                      title={`Página ${idx + 1}: ${n.title}`}
+                      title={`${t('news_page_label', 'Página')} ${idx + 1}: ${n.title}`}
                     />
                   ))}
                 </div>
@@ -461,7 +474,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                   disabled={safePageIndex >= filteredNews.length - 1}
                   className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-30 font-medium text-sm transition-colors shadow"
                 >
-                  <span>Próxima Página</span>
+                  <span>{t('news_next_page', 'Próxima Página')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
@@ -489,13 +502,16 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
-                      <FallbackEditorialVisual category={item.category} title={item.title} />
+                      <FallbackEditorialVisual
+                        category={t(`cat_${item.category}`, item.category)}
+                        title={item.title}
+                      />
                     )}
 
                     {/* Top badges */}
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-md bg-black/75 text-amber-300 border border-amber-500/30 backdrop-blur-sm">
-                        {item.category}
+                        {t(`cat_${item.category}`, item.category)}
                       </span>
 
                       {item.videoUrl && (
@@ -504,7 +520,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                           className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-red-600/90 hover:bg-red-500 text-white text-[10px] font-mono font-bold shadow-lg"
                         >
                           <Play className="w-3 h-3 fill-white" />
-                          <span>VÍDEO {item.videoDuration || ''}</span>
+                          <span>VIDEO {item.videoDuration || ''}</span>
                         </button>
                       )}
                     </div>
@@ -532,7 +548,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                       <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-500/20 text-xs text-purple-200 space-y-1">
                         <div className="flex items-center space-x-1 font-bold text-purple-300 uppercase tracking-wider text-[10px]">
                           <Sparkles className="w-3 h-3 text-purple-400" />
-                          <span>Análise Crítica</span>
+                          <span>{t('news_critical_analysis', 'Análise Crítica')}</span>
                         </div>
                         <p className="italic line-clamp-2">{item.aiAnalysis}</p>
                       </div>
@@ -551,7 +567,7 @@ export const NewsFeed: React.FC<NewsFeedProps> = ({
                       className="text-amber-400 hover:text-amber-300 flex items-center space-x-1 font-medium"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      <span>Ler Página</span>
+                      <span>{t('news_read_page', 'Ler Página')}</span>
                     </button>
                   </div>
                 </div>

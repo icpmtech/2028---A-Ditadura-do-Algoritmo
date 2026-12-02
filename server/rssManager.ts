@@ -4,6 +4,7 @@ import dns from 'dns/promises';
 import net from 'net';
 import type { NewsItem } from '../src/types.ts';
 import { parseRssXml, classifyNewsCategory, buildCriticalAnalysis } from './rssParser.ts';
+import { translateRssItemsToPortuguese } from './geminiTranslator.ts';
 
 export interface RssFeedSource {
   id: string;
@@ -18,11 +19,13 @@ export interface RssFeedSource {
 
 export interface RssStoreState {
   feeds: RssFeedSource[];
-  items: NewsItem[];
+  items: Array<NewsItem & { translatedWithAi?: boolean }>;
   lastSyncAt: string | null;
   nextSyncAt: string | null;
   syncIntervalHours: number;
   lastSyncMode?: 'daily-auto' | 'manual' | 'startup';
+  translationModel?: string;
+  translationWarning?: string;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -152,6 +155,8 @@ class RssManager {
             nextSyncAt: parsed.nextSyncAt || null,
             syncIntervalHours: 24,
             lastSyncMode: parsed.lastSyncMode,
+            translationModel: parsed.translationModel,
+            translationWarning: parsed.translationWarning,
           };
         }
       }
@@ -293,14 +298,58 @@ class RssManager {
       const incoming = results.flat();
 
       if (incoming.length > 0) {
-        const existingMap = new Map<string, NewsItem>();
+        const existingMap = new Map<string, NewsItem & { translatedWithAi?: boolean }>();
         for (const item of this.state.items) {
           const key = item.url && item.url !== '#' ? item.url : item.title.toLowerCase();
           existingMap.set(key, item);
         }
+
+        // Only send items that haven't been AI-translated yet
+        const itemsNeedingTranslation: NewsItem[] = [];
         for (const item of incoming) {
           const key = item.url && item.url !== '#' ? item.url : item.title.toLowerCase();
-          existingMap.set(key, item);
+          const prev = existingMap.get(key);
+          if (prev?.translatedWithAi) {
+            existingMap.set(key, prev);
+          } else {
+            itemsNeedingTranslation.push(item);
+          }
+        }
+
+        // Also translate any legacy cached items from before AI translation was enabled
+        for (const prev of existingMap.values()) {
+          if (!prev.translatedWithAi && !itemsNeedingTranslation.some(x => x.id === prev.id)) {
+            itemsNeedingTranslation.push(prev);
+          }
+        }
+
+        if (itemsNeedingTranslation.length > 0) {
+          try {
+            // Batch in chunks of 12 for fast gemini-3.1-flash-lite translation
+            const translatedItems: Array<NewsItem & { translatedWithAi?: boolean }> = [];
+            for (let i = 0; i < itemsNeedingTranslation.length; i += 12) {
+              const chunk = itemsNeedingTranslation.slice(i, i + 12);
+              const translatedChunk = await translateRssItemsToPortuguese(chunk);
+              for (const t of translatedChunk) {
+                translatedItems.push({ ...t, translatedWithAi: true });
+              }
+            }
+            for (const t of translatedItems) {
+              const key = t.url && t.url !== '#' ? t.url : t.title.toLowerCase();
+              existingMap.set(key, t);
+            }
+            this.state.translationModel = 'gemini-3.1-flash-lite';
+            this.state.translationWarning = undefined;
+          } catch (err) {
+            this.state.translationWarning =
+              err instanceof Error ? err.message : 'Falha na tradução AI dos feeds RSS.';
+            for (const item of itemsNeedingTranslation) {
+              const key = item.url && item.url !== '#' ? item.url : item.title.toLowerCase();
+              if (!existingMap.has(key)) {
+                existingMap.set(key, item);
+              }
+            }
+          }
         }
 
         // Keep newest first, max 40 live RSS entries
